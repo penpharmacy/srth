@@ -30,6 +30,11 @@
 
             <!-- Mode Switcher & Actions -->
             <div class="flex items-center gap-2 sm:gap-3">
+                <button id="api-key-modal-btn" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-all flex items-center gap-1.5" title="ตั้งค่า Gemini API Key สำหรับใช้งานบน GitHub">
+                    <i data-lucide="key" class="w-4 h-4 text-amber-600"></i>
+                    <span id="api-key-status-text" class="hidden sm:inline">ตั้งค่า API Key</span>
+                </button>
+
                 <div class="bg-slate-100 p-1 rounded-xl flex items-center border border-slate-200">
                     <button id="mode-single-btn" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-teal-700 shadow-sm transition-all flex items-center gap-1.5">
                         <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -187,7 +192,7 @@
                     <!-- Compare Action Button -->
                     <button id="compare-btn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2">
                         <i data-lucide="git-compare" class="w-5 h-5"></i>
-                        <span>เริ่มเปรียบเทียบรายการยาทั้ง 2 ชุด (รวมรูปที่เพิ่มทั้งหมด)</span>
+                        <span id="compare-btn-text">เริ่มเปรียบเทียบจากข้อมูลทั้งหมดที่ลงไว้</span>
                     </button>
                 </div>
 
@@ -228,10 +233,10 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <!-- Compare View Style Switcher -->
                             <div id="compare-view-toggle" class="hidden bg-slate-200/70 p-1 rounded-lg flex items-center text-xs">
-                                <button type="button" id="view-merged-btn" onclick="setCompareViewStyle('merged')" class="px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm transition-all">
+                                <button type="button" id="view-merged-btn" onclick="setCompareViewStyle('merged')" class="px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-all">
                                     แบบรวมคอลัมน์
                                 </button>
-                                <button type="button" id="view-split-btn" onclick="setCompareViewStyle('split')" class="px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-all">
+                                <button type="button" id="view-split-btn" onclick="setCompareViewStyle('split')" class="px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm transition-all">
                                     แบบแยก 1 / 2 (ตามรูป)
                                 </button>
                             </div>
@@ -245,10 +250,10 @@
                     <!-- Comparison Summary Bar (Visible only in Compare mode when results exist) -->
                     <div id="compare-summary-bar" class="hidden px-5 py-3 bg-indigo-50/60 border-b border-indigo-100 flex flex-wrap items-center gap-2 text-xs">
                         <span class="font-bold text-slate-700 mr-1">ผลการเปรียบเทียบ:</span>
-                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold"><span id="label-same">เหมือนเดิม</span>: <strong id="count-same">0</strong></span>
-                        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold"><span id="label-modified">ปรับเปลี่ยน</span>: <strong id="count-modified">0</strong></span>
-                        <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-semibold"><span id="label-removed">หยุดยา/ไม่มีในชุดใหม่</span>: <strong id="count-removed">0</strong></span>
-                        <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 font-semibold"><span id="label-added">เพิ่มใหม่</span>: <strong id="count-added">0</strong></span>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-semibold"><span id="label-same">เหมือนกัน</span>: <strong id="count-same">0</strong></span>
+                        <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-semibold"><span id="label-modified">แตกต่าง</span>: <strong id="count-modified">0</strong></span>
+                        <span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 font-semibold"><span id="label-removed">มีเฉพาะแหล่ง 1</span>: <strong id="count-removed">0</strong></span>
+                        <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 font-semibold"><span id="label-added">มีเฉพาะแหล่ง 2</span>: <strong id="count-added">0</strong></span>
                     </div>
 
                     <!-- Loading Overlay -->
@@ -299,6 +304,41 @@
         </div>
     </main>
 
+    <!-- API Key Settings Modal -->
+    <div id="api-key-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="key" class="w-5 h-5 text-amber-600"></i>
+                    ตั้งค่า Gemini API Key
+                </h3>
+                <button onclick="closeApiKeyModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                เมื่อนำเว็บขึ้น <strong>GitHub Pages</strong> จำเป็นต้องใช้ Gemini API Key ของคุณเอง (ระบบจะบันทึกไว้ในเบราว์เซอร์ของคุณเท่านั้น)
+                <br>
+                <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-teal-600 hover:underline font-semibold inline-flex items-center gap-1 mt-1">
+                    <span>ขอรับ API Key ฟรีได้ที่ Google AI Studio</span>
+                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                </a>
+            </p>
+            <div>
+                <label for="user-api-key-input" class="block text-xs font-semibold text-slate-700 mb-1">Gemini API Key (AIzaSy...)</label>
+                <input type="password" id="user-api-key-input" placeholder="วาง API Key ของคุณที่นี่..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="clearSavedApiKey()" class="px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition-colors">
+                    ลบ Key
+                </button>
+                <button type="button" onclick="saveUserApiKey()" class="px-4 py-2 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-xl shadow-sm transition-colors">
+                    บันทึก API Key
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Safe Lucide Icon initialization helper
         function initIcons() {
@@ -306,22 +346,21 @@
                 lucide.createIcons();
             }
         }
-        initIcons();
+        window.addEventListener('DOMContentLoaded', initIcons);
 
-        // App Mode State ('single' or 'compare')
-        let appMode = 'single';
-        let activeCompareSlot = 1; // 1 or 2
-        let compareViewStyle = 'split'; // 'merged' or 'split'
+        // Application State
+        let currentMode = 'single'; // 'single' | 'compare'
+        let compareViewStyle = 'split'; // 'split' (default) | 'merged'
+        let activeCompareSlot = 1; // 1 | 2
 
-        // Data Stores
-        let attachedFiles = []; // For Single mode
-        let slot1Files = [];    // For Compare Set 1
-        let slot2Files = [];    // For Compare Set 2
+        let singleFiles = [];
+        let singleMedications = [];
 
-        let extractedMedications = []; // Single mode results
-        let comparisonResults = [];    // Compare mode results
+        let compareFiles1 = [];
+        let compareFiles2 = [];
+        let compareMedications = [];
 
-        // DOM Elements
+        // DOM References
         const modeSingleBtn = document.getElementById('mode-single-btn');
         const modeCompareBtn = document.getElementById('mode-compare-btn');
         const singleInputCard = document.getElementById('single-input-card');
@@ -329,7 +368,6 @@
         const compareGuideNote = document.getElementById('compare-guide-note');
         const compareSummaryBar = document.getElementById('compare-summary-bar');
         const compareViewToggle = document.getElementById('compare-view-toggle');
-        const tableTitle = document.getElementById('table-title');
 
         const dropZone = document.getElementById('drop-zone');
         const fileInput = document.getElementById('file-input');
@@ -337,67 +375,62 @@
         const fileList = document.getElementById('file-list');
         const fileCount = document.getElementById('file-count');
         const clearFilesBtn = document.getElementById('clear-files-btn');
-        const clearSingleAllBtn = document.getElementById('clear-single-all-btn');
-        const clearCompareAllBtn = document.getElementById('clear-compare-all-btn');
         const rawTextInput = document.getElementById('raw-text-input');
         const extractBtn = document.getElementById('extract-btn');
-
         const compareBtn = document.getElementById('compare-btn');
         const exportBtn = document.getElementById('export-btn');
-        const addRowBtn = document.getElementById('add-row-btn');
-        const clearTableBtn = document.getElementById('clear-table-btn');
 
         const loadingState = document.getElementById('loading-state');
         const loadingTitle = document.getElementById('loading-title');
         const emptyState = document.getElementById('empty-state');
         const tableContainer = document.getElementById('table-container');
-        const medTableHead = document.getElementById('med-table-head');
-        const medTableBody = document.getElementById('med-table-body');
+        const tableHead = document.getElementById('med-table-head');
+        const tableBody = document.getElementById('med-table-body');
         const tableFooter = document.getElementById('table-footer');
         const rowCount = document.getElementById('row-count');
+        const addRowBtn = document.getElementById('add-row-btn');
+        const clearTableBtn = document.getElementById('clear-table-btn');
 
-        // Toast Notification
+        // Toast Helper
         function showToast(message, type = 'info') {
             const banner = document.getElementById('toast-banner');
-            const icon = document.getElementById('toast-icon');
-            const msg = document.getElementById('toast-message');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
 
-            banner.className = 'mb-4 p-4 rounded-xl border flex items-center justify-between transition-all shadow-sm ';
+            banner.className = 'mb-4 p-4 rounded-xl border flex items-center justify-between transition-all shadow-sm';
             if (type === 'error') {
-                banner.className += 'bg-rose-50 border-rose-200 text-rose-800';
-                icon.setAttribute('data-lucide', 'alert-circle');
+                banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-800');
+                iconEl.setAttribute('data-lucide', 'alert-circle');
             } else if (type === 'success') {
-                banner.className += 'bg-emerald-50 border-emerald-200 text-emerald-800';
-                icon.setAttribute('data-lucide', 'check-circle-2');
+                banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+                iconEl.setAttribute('data-lucide', 'check-circle-2');
             } else {
-                banner.className += 'bg-sky-50 border-sky-200 text-sky-800';
-                icon.setAttribute('data-lucide', 'info');
+                banner.classList.add('bg-sky-50', 'border-sky-200', 'text-sky-800');
+                iconEl.setAttribute('data-lucide', 'info');
             }
 
-            msg.textContent = message;
+            msgEl.textContent = message;
             banner.classList.remove('hidden');
             initIcons();
-
-            setTimeout(() => {
-                banner.classList.add('hidden');
-            }, 6000);
         }
 
         function hideToast() {
             document.getElementById('toast-banner').classList.add('hidden');
         }
 
-        // Mode Switching
+        // Mode Switcher
         function switchMode(mode) {
-            appMode = mode;
+            currentMode = mode;
+            hideToast();
+
             if (mode === 'single') {
                 modeSingleBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-teal-700 shadow-sm transition-all flex items-center gap-1.5';
                 modeCompareBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
                 singleInputCard.classList.remove('hidden');
                 compareInputCard.classList.add('hidden');
                 compareGuideNote.classList.add('hidden');
+                compareSummaryBar.classList.add('hidden');
                 compareViewToggle.classList.add('hidden');
-                tableTitle.innerHTML = `<i data-lucide="list-checks" class="w-5 h-5 text-teal-600"></i> 2. ตรวจสอบและแก้ไขข้อมูลก่อนส่งออก`;
             } else {
                 modeCompareBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-indigo-700 shadow-sm transition-all flex items-center gap-1.5';
                 modeSingleBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition-all flex items-center gap-1.5';
@@ -405,43 +438,38 @@
                 compareInputCard.classList.remove('hidden');
                 compareGuideNote.classList.remove('hidden');
                 compareViewToggle.classList.remove('hidden');
-                updateCompareViewButtons();
-                tableTitle.innerHTML = `<i data-lucide="git-compare" class="w-5 h-5 text-indigo-600"></i> 2. ผลการเปรียบเทียบรายการยา (ชุดที่ 1 เทียบกับ ชุดที่ 2)`;
             }
-            renderTable();
-            initIcons();
-        }
-
-        function setCompareViewStyle(style) {
-            compareViewStyle = style;
-            updateCompareViewButtons();
-            renderTable();
-        }
-
-        function updateCompareViewButtons() {
-            const mergedBtn = document.getElementById('view-merged-btn');
-            const splitBtn = document.getElementById('view-split-btn');
-            if (compareViewStyle === 'merged') {
-                mergedBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm transition-all';
-                splitBtn.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-all';
-            } else {
-                splitBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm transition-all';
-                mergedBtn.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-all';
-            }
+            renderCurrentTable();
         }
 
         modeSingleBtn.addEventListener('click', () => switchMode('single'));
         modeCompareBtn.addEventListener('click', () => switchMode('compare'));
 
-        // Active Compare Slot Selection (for Ctrl+V routing)
-        function setActiveCompareSlot(slotNum) {
-            activeCompareSlot = slotNum;
+        // Compare View Style Switcher ('split' vs 'merged')
+        function setCompareViewStyle(style) {
+            compareViewStyle = style;
+            const mergedBtn = document.getElementById('view-merged-btn');
+            const splitBtn = document.getElementById('view-split-btn');
+
+            if (style === 'split') {
+                splitBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm transition-all';
+                mergedBtn.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-all';
+            } else {
+                mergedBtn.className = 'px-2.5 py-1 rounded-md font-semibold bg-white text-indigo-700 shadow-sm transition-all';
+                splitBtn.className = 'px-2.5 py-1 rounded-md font-semibold text-slate-600 hover:text-slate-900 transition-all';
+            }
+            renderCurrentTable();
+        }
+
+        // Compare Slot Selection for Ctrl+V
+        function setActiveCompareSlot(slot) {
+            activeCompareSlot = slot;
             const box1 = document.getElementById('slot-1-box');
             const box2 = document.getElementById('slot-2-box');
             const badge1 = document.getElementById('slot-1-active-badge');
             const badge2 = document.getElementById('slot-2-active-badge');
 
-            if (slotNum === 1) {
+            if (slot === 1) {
                 box1.className = 'p-3.5 rounded-xl border-2 border-indigo-500 bg-indigo-50/30 transition-all cursor-pointer';
                 box2.className = 'p-3.5 rounded-xl border-2 border-slate-200 hover:border-indigo-300 bg-slate-50/50 transition-all cursor-pointer';
                 badge1.classList.remove('hidden');
@@ -454,132 +482,104 @@
             }
         }
 
-        // File Processing Helper
-        function processFileObject(file) {
-            return new Promise((resolve) => {
+        // File Processing Utilities
+        function readFileAsBase64(file) {
+            return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                const isImage = file.type.startsWith('image/');
-                const isPdf = file.type === 'application/pdf';
-                const isText = file.type.startsWith('text/') || file.name.endsWith('.csv') || file.name.endsWith('.txt');
-
-                if (isImage || isPdf) {
-                    reader.onload = (e) => {
-                        const base64Data = e.target.result.split(',')[1];
-                        resolve({
-                            name: file.name || `pasted_image_${Date.now()}.png`,
-                            mimeType: file.type || 'image/png',
-                            data: base64Data,
-                            previewUrl: isImage ? e.target.result : null,
-                            isText: false
-                        });
-                    };
-                    reader.readAsDataURL(file);
-                } else if (isText) {
-                    reader.onload = (e) => {
-                        resolve({
-                            name: file.name,
-                            mimeType: 'text/plain',
-                            textContent: e.target.result,
-                            previewUrl: null,
-                            isText: true
-                        });
-                    };
-                    reader.readAsText(file);
-                } else {
-                    reader.onload = (e) => {
-                        const base64Data = e.target.result.split(',')[1];
-                        resolve({
-                            name: file.name,
-                            mimeType: file.type || 'application/octet-stream',
-                            data: base64Data,
-                            previewUrl: null,
-                            isText: false
-                        });
-                    };
-                    reader.readAsDataURL(file);
-                }
+                reader.onload = () => {
+                    const base64Data = reader.result.split(',')[1];
+                    resolve({
+                        name: file.name || `image_${Date.now()}.png`,
+                        type: file.type || 'image/png',
+                        dataUrl: reader.result,
+                        base64: base64Data
+                    });
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
             });
         }
 
-        async function handleFiles(files, targetSlot = null) {
-            if (!files || files.length === 0) return;
-
-            for (const file of Array.from(files)) {
-                const processed = await processFileObject(file);
-                if (targetSlot === 1) {
-                    slot1Files.push(processed);
-                } else if (targetSlot === 2) {
-                    slot2Files.push(processed);
-                } else {
-                    attachedFiles.push(processed);
-                }
-            }
-
-            if (targetSlot === 1) renderSlotPreviews(1);
-            else if (targetSlot === 2) renderSlotPreviews(2);
-            else renderFilePreviews();
-
-            showToast(`เพิ่มไฟล์เรียบร้อยแล้ว (${files.length} ไฟล์)`, 'success');
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve({
+                    name: file.name,
+                    type: 'text/plain',
+                    textContent: reader.result
+                });
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
         }
 
-        // Single Mode Previews
-        function renderFilePreviews() {
-            fileCount.textContent = attachedFiles.length;
-            if (attachedFiles.length === 0) {
+        async function processIncomingFiles(fileListObj, targetArray, renderFn) {
+            const files = Array.from(fileListObj);
+            if (!files.length) return;
+
+            for (const file of files) {
+                if (file.type.startsWith('image/') || file.type === 'application/pdf') {
+                    const processed = await readFileAsBase64(file);
+                    targetArray.push(processed);
+                } else {
+                    const processed = await readFileAsText(file);
+                    targetArray.push(processed);
+                }
+            }
+            renderFn();
+        }
+
+        // Single Mode File Handlers
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drop-zone-active');
+        });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-zone-active'));
+        dropZone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drop-zone-active');
+            await processIncomingFiles(e.dataTransfer.files, singleFiles, renderSingleFilePreviews);
+        });
+
+        fileInput.addEventListener('change', async (e) => {
+            await processIncomingFiles(e.target.files, singleFiles, renderSingleFilePreviews);
+            fileInput.value = '';
+        });
+
+        clearFilesBtn.addEventListener('click', () => {
+            singleFiles = [];
+            renderSingleFilePreviews();
+        });
+
+        document.getElementById('clear-single-all-btn').addEventListener('click', () => {
+            singleFiles = [];
+            rawTextInput.value = '';
+            renderSingleFilePreviews();
+            showToast('ล้างข้อมูลนำเข้าเรียบร้อยแล้ว', 'info');
+        });
+
+        function removeSingleFile(index) {
+            singleFiles.splice(index, 1);
+            renderSingleFilePreviews();
+        }
+
+        function renderSingleFilePreviews() {
+            fileCount.textContent = singleFiles.length;
+            if (singleFiles.length === 0) {
                 filePreviewContainer.classList.add('hidden');
                 fileList.innerHTML = '';
                 return;
             }
             filePreviewContainer.classList.remove('hidden');
-            fileList.innerHTML = attachedFiles.map((file, idx) => `
-                <div class="relative group border border-slate-200 rounded-lg p-2 bg-slate-50 flex items-center gap-2 overflow-hidden">
-                    ${file.previewUrl 
-                        ? `<img src="${file.previewUrl}" class="w-10 h-10 object-cover rounded bg-white border border-slate-200 shrink-0">`
+            fileList.innerHTML = singleFiles.map((f, idx) => `
+                <div class="relative group border border-slate-200 rounded-lg p-1.5 bg-slate-50 flex items-center gap-2 overflow-hidden">
+                    ${f.dataUrl && f.type.startsWith('image/')
+                        ? `<img src="${f.dataUrl}" class="w-10 h-10 object-cover rounded bg-white border border-slate-200 shrink-0">`
                         : `<div class="w-10 h-10 rounded bg-teal-100 text-teal-700 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5"></i></div>`
                     }
-                    <div class="min-w-0 flex-1">
-                        <p class="text-xs font-medium text-slate-700 truncate" title="${file.name}">${file.name}</p>
-                        <p class="text-[10px] text-slate-400 uppercase">${file.mimeType.split('/')[1] || 'FILE'}</p>
-                    </div>
-                    <button onclick="removeFile(${idx})" class="p-1 text-slate-400 hover:text-rose-600 rounded bg-white shadow-sm border border-slate-200">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-            `).join('');
-            initIcons();
-        }
-
-        function removeFile(index) {
-            attachedFiles.splice(index, 1);
-            renderFilePreviews();
-        }
-
-        // Compare Mode Slot Previews
-        function renderSlotPreviews(slotNum) {
-            const list = slotNum === 1 ? slot1Files : slot2Files;
-            const countEl = document.getElementById(`file-count-${slotNum}`);
-            const clearEl = document.getElementById(`clear-files-${slotNum}`);
-            const listEl = document.getElementById(`file-list-${slotNum}`);
-
-            if (list.length === 0) {
-                countEl.textContent = 'ยังไม่มีไฟล์';
-                clearEl.classList.add('hidden');
-                listEl.classList.add('hidden');
-                listEl.innerHTML = '';
-                return;
-            }
-
-            countEl.textContent = `แนบแล้ว ${list.length} ไฟล์`;
-            clearEl.classList.remove('hidden');
-            listEl.classList.remove('hidden');
-            listEl.innerHTML = list.map((file, idx) => `
-                <div class="relative border border-slate-200 rounded-md p-1.5 bg-white flex items-center gap-1.5 overflow-hidden">
-                    ${file.previewUrl 
-                        ? `<img src="${file.previewUrl}" class="w-7 h-7 object-cover rounded shrink-0">`
-                        : `<div class="w-7 h-7 rounded bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-3.5 h-3.5"></i></div>`
-                    }
-                    <span class="text-[11px] text-slate-700 truncate flex-1">${file.name}</span>
-                    <button onclick="event.stopPropagation(); removeSlotFile(${slotNum}, ${idx})" class="text-slate-400 hover:text-rose-600">
+                    <span class="text-xs text-slate-700 truncate flex-1 font-medium" title="${f.name}">${f.name}</span>
+                    <button onclick="removeSingleFile(${idx})" class="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors" title="ลบไฟล์">
                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                     </button>
                 </div>
@@ -587,132 +587,167 @@
             initIcons();
         }
 
-        function removeSlotFile(slotNum, idx) {
-            if (slotNum === 1) slot1Files.splice(idx, 1);
-            else slot2Files.splice(idx, 1);
-            renderSlotPreviews(slotNum);
-        }
-
-        function clearSlotFiles(slotNum) {
-            if (slotNum === 1) {
-                slot1Files = [];
-                document.getElementById('file-input-1').value = '';
-            } else {
-                slot2Files = [];
-                document.getElementById('file-input-2').value = '';
-            }
-            renderSlotPreviews(slotNum);
-        }
-
-        function clearSlotAll(slotNum) {
-            clearSlotFiles(slotNum);
-            document.getElementById(`text-input-${slotNum}`).value = '';
-            showToast(`ล้างข้อมูลชุดที่ ${slotNum} เรียบร้อยแล้ว`, 'info');
-        }
-
-        // Clear Single Mode All Inputs
-        clearSingleAllBtn.addEventListener('click', () => {
-            attachedFiles = [];
-            fileInput.value = '';
-            rawTextInput.value = '';
-            renderFilePreviews();
-            showToast('ล้างรูปภาพ ไฟล์ และข้อความนำเข้าทั้งหมดแล้ว', 'info');
+        // Compare Mode File Handlers
+        document.getElementById('file-input-1').addEventListener('change', async (e) => {
+            await processIncomingFiles(e.target.files, compareFiles1, () => renderCompareSlotFiles(1));
+            e.target.value = '';
         });
 
-        // Clear Compare Mode All Inputs
-        clearCompareAllBtn.addEventListener('click', () => {
-            slot1Files = [];
-            slot2Files = [];
-            document.getElementById('file-input-1').value = '';
-            document.getElementById('file-input-2').value = '';
+        document.getElementById('file-input-2').addEventListener('change', async (e) => {
+            await processIncomingFiles(e.target.files, compareFiles2, () => renderCompareSlotFiles(2));
+            e.target.value = '';
+        });
+
+        function clearSlotFiles(slot) {
+            if (slot === 1) {
+                compareFiles1 = [];
+                renderCompareSlotFiles(1);
+            } else {
+                compareFiles2 = [];
+                renderCompareSlotFiles(2);
+            }
+        }
+
+        function clearSlotAll(slot) {
+            if (slot === 1) {
+                compareFiles1 = [];
+                document.getElementById('text-input-1').value = '';
+                renderCompareSlotFiles(1);
+            } else {
+                compareFiles2 = [];
+                document.getElementById('text-input-2').value = '';
+                renderCompareSlotFiles(2);
+            }
+            showToast(`ล้างข้อมูลชุดที่ ${slot} เรียบร้อยแล้ว`, 'info');
+        }
+
+        document.getElementById('clear-compare-all-btn').addEventListener('click', () => {
+            compareFiles1 = [];
+            compareFiles2 = [];
             document.getElementById('text-input-1').value = '';
             document.getElementById('text-input-2').value = '';
-            renderSlotPreviews(1);
-            renderSlotPreviews(2);
-            showToast('ล้างข้อมูลนำเข้าทั้ง 2 ชุดเรียบร้อยแล้ว', 'info');
+            renderCompareSlotFiles(1);
+            renderCompareSlotFiles(2);
+            showToast('ล้างข้อมูลทั้ง 2 ชุดเรียบร้อยแล้ว', 'info');
         });
 
-        // Drag & Drop & File Inputs
-        dropZone.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => {
-            handleFiles(e.target.files, null);
-            fileInput.value = '';
-        });
+        function removeCompareSlotFile(slot, idx) {
+            if (slot === 1) {
+                compareFiles1.splice(idx, 1);
+                renderCompareSlotFiles(1);
+            } else {
+                compareFiles2.splice(idx, 1);
+                renderCompareSlotFiles(2);
+            }
+        }
 
-        document.getElementById('file-input-1').addEventListener('change', (e) => {
-            handleFiles(e.target.files, 1);
-            e.target.value = '';
-        });
-        document.getElementById('file-input-2').addEventListener('change', (e) => {
-            handleFiles(e.target.files, 2);
-            e.target.value = '';
-        });
+        function renderCompareSlotFiles(slot) {
+            const arr = slot === 1 ? compareFiles1 : compareFiles2;
+            const countEl = document.getElementById(`file-count-${slot}`);
+            const clearBtn = document.getElementById(`clear-files-${slot}`);
+            const listEl = document.getElementById(`file-list-${slot}`);
 
-        dropZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            dropZone.classList.add('drop-zone-active');
-        });
-        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-zone-active'));
-        dropZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dropZone.classList.remove('drop-zone-active');
-            handleFiles(e.dataTransfer.files, null);
-        });
+            if (arr.length === 0) {
+                countEl.textContent = 'ยังไม่มีไฟล์';
+                clearBtn.classList.add('hidden');
+                listEl.classList.add('hidden');
+                listEl.innerHTML = '';
+                return;
+            }
 
-        clearFilesBtn.addEventListener('click', () => {
-            attachedFiles = [];
-            fileInput.value = '';
-            renderFilePreviews();
-        });
+            countEl.textContent = `แนบแล้ว ${arr.length} ไฟล์`;
+            clearBtn.classList.remove('hidden');
+            listEl.classList.remove('hidden');
+            listEl.innerHTML = arr.map((f, idx) => `
+                <div class="relative border border-slate-200 rounded bg-white p-1 flex items-center gap-1.5 overflow-hidden">
+                    ${f.dataUrl && f.type.startsWith('image/')
+                        ? `<img src="${f.dataUrl}" class="w-7 h-7 object-cover rounded shrink-0">`
+                        : `<i data-lucide="file-text" class="w-4 h-4 text-indigo-600 shrink-0"></i>`
+                    }
+                    <span class="text-[11px] text-slate-700 truncate flex-1">${f.name}</span>
+                    <button type="button" onclick="event.stopPropagation(); removeCompareSlotFile(${slot}, ${idx})" class="text-slate-400 hover:text-rose-600">
+                        <i data-lucide="x" class="w-3 h-3"></i>
+                    </button>
+                </div>
+            `).join('');
+            initIcons();
+            updateCompareButtonSummary();
+        }
 
-        // Global Paste Event (Ctrl + V) routed by active mode & slot
-        window.addEventListener('paste', (e) => {
-            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+        function updateCompareButtonSummary() {
+            const btnText = document.getElementById('compare-btn-text');
+            if (!btnText) return;
+            const c1 = compareFiles1.length;
+            const c2 = compareFiles2.length;
+            const hasT1 = document.getElementById('text-input-1').value.trim().length > 0;
+            const hasT2 = document.getElementById('text-input-2').value.trim().length > 0;
+            const label1 = c1 > 0 ? `${c1} ไฟล์${hasT1 ? '+ข้อความ' : ''}` : (hasT1 ? 'ข้อความ' : '0');
+            const label2 = c2 > 0 ? `${c2} ไฟล์${hasT2 ? '+ข้อความ' : ''}` : (hasT2 ? 'ข้อความ' : '0');
+            btnText.textContent = `เปรียบเทียบข้อมูลทั้งหมด (ชุด 1: ${label1} | ชุด 2: ${label2})`;
+        }
+
+        document.getElementById('text-input-1').addEventListener('input', updateCompareButtonSummary);
+        document.getElementById('text-input-2').addEventListener('input', updateCompareButtonSummary);
+
+        // Global Ctrl+V Paste Handler
+        window.addEventListener('paste', async (e) => {
+            const items = e.clipboardData?.items;
+            if (!items) return;
+
             const pastedFiles = [];
-            for (let index in items) {
-                const item = items[index];
+            for (const item of items) {
                 if (item.kind === 'file') {
-                    const blob = item.getAsFile();
-                    if (blob) pastedFiles.push(blob);
+                    const file = item.getAsFile();
+                    if (file) pastedFiles.push(file);
                 }
             }
+
             if (pastedFiles.length > 0) {
                 e.preventDefault();
-                if (appMode === 'single') {
-                    handleFiles(pastedFiles, null);
+                if (currentMode === 'single') {
+                    await processIncomingFiles(pastedFiles, singleFiles, renderSingleFilePreviews);
+                    showToast(`วางรูปภาพเรียบร้อยแล้ว (${pastedFiles.length} ไฟล์)`, 'success');
                 } else {
-                    handleFiles(pastedFiles, activeCompareSlot);
+                    if (activeCompareSlot === 1) {
+                        await processIncomingFiles(pastedFiles, compareFiles1, () => renderCompareSlotFiles(1));
+                        showToast(`วางรูปภาพลงใน "ชุดที่ 1" เรียบร้อยแล้ว`, 'success');
+                    } else {
+                        await processIncomingFiles(pastedFiles, compareFiles2, () => renderCompareSlotFiles(2));
+                        showToast(`วางรูปภาพลงใน "ชุดที่ 2" เรียบร้อยแล้ว`, 'success');
+                    }
                 }
             }
         });
 
-        // Helper to build Gemini API content parts from files & text
-        function buildPartsFromSource(filesArray, textStr, labelHeader = '') {
+        // Helper: Convert File Array + Text into Gemini Parts
+        function buildGeminiParts(filesArr, textStr, prefixLabel = '') {
             const parts = [];
-            if (labelHeader) {
-                parts.push({ text: labelHeader });
+            if (prefixLabel) {
+                parts.push({ text: prefixLabel });
             }
-            if (textStr.trim()) {
-                parts.push({ text: `ข้อมูลข้อความรายการยา:\n${textStr.trim()}` });
+            if (textStr && textStr.trim()) {
+                parts.push({ text: `[ข้อความที่กรอกเพิ่มเติม]:\n${textStr.trim()}` });
             }
-            for (const file of filesArray) {
-                if (file.isText) {
-                    parts.push({ text: `เนื้อหาจากไฟล์ ${file.name}:\n${file.textContent}` });
-                } else {
+            filesArr.forEach((f, idx) => {
+                if (f.base64) {
+                    parts.push({ text: `[เอกสาร/รูปภาพลำดับที่ ${idx + 1} ของชุดนี้ (${f.name})]:` });
                     parts.push({
                         inlineData: {
-                            mimeType: file.mimeType,
-                            data: file.data
+                            mimeType: f.type,
+                            data: f.base64
                         }
                     });
+                } else if (f.textContent) {
+                    parts.push({ text: `[เอกสารข้อความลำดับที่ ${idx + 1} (${f.name})]:\n${f.textContent}` });
                 }
-            }
+            });
             return parts;
         }
 
         // Gemini API Call Helper with Retry
         async function callGeminiAPI(payload) {
-            const apiKey = "";
+            const savedKey = localStorage.getItem('gemini_med_api_key') || "";
+            const apiKey = savedKey.trim();
             const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
 
             let responseData = null;
@@ -724,7 +759,11 @@
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
                     });
-                    if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+                    if (!res.ok) {
+                        const errJson = await res.json().catch(() => ({}));
+                        const errMsg = errJson?.error?.message || `HTTP Error: ${res.status}`;
+                        throw new Error(errMsg);
+                    }
                     responseData = await res.json();
                     break;
                 } catch (err) {
@@ -739,69 +778,123 @@
             return JSON.parse(resultText);
         }
 
+        // API Key Modal Management
+        function updateApiKeyStatusUI() {
+            const savedKey = localStorage.getItem('gemini_med_api_key') || "";
+            const btn = document.getElementById('api-key-modal-btn');
+            const statusText = document.getElementById('api-key-status-text');
+            if (savedKey.trim()) {
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-all flex items-center gap-1.5';
+                statusText.textContent = 'API Key พร้อมใช้งาน';
+            } else {
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-all flex items-center gap-1.5';
+                statusText.textContent = 'ตั้งค่า API Key';
+            }
+        }
+
+        function openApiKeyModal() {
+            document.getElementById('user-api-key-input').value = localStorage.getItem('gemini_med_api_key') || "";
+            document.getElementById('api-key-modal').classList.remove('hidden');
+            initIcons();
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('api-key-modal').classList.add('hidden');
+        }
+
+        function saveUserApiKey() {
+            const val = document.getElementById('user-api-key-input').value.trim();
+            if (!val) {
+                showToast('กรุณากรอก Gemini API Key ก่อนบันทึก', 'error');
+                return;
+            }
+            localStorage.setItem('gemini_med_api_key', val);
+            updateApiKeyStatusUI();
+            closeApiKeyModal();
+            showToast('บันทึก Gemini API Key เรียบร้อยแล้ว!', 'success');
+        }
+
+        function clearSavedApiKey() {
+            localStorage.removeItem('gemini_med_api_key');
+            document.getElementById('user-api-key-input').value = '';
+            updateApiKeyStatusUI();
+            closeApiKeyModal();
+            showToast('ลบ API Key ออกจากเบราว์เซอร์แล้ว', 'info');
+        }
+
+        document.getElementById('api-key-modal-btn').addEventListener('click', openApiKeyModal);
+        updateApiKeyStatusUI();
+
         // SINGLE MODE: Extract Medications
         extractBtn.addEventListener('click', async () => {
-            const textContent = rawTextInput.value.trim();
-            if (attachedFiles.length === 0 && !textContent) {
+            const textVal = rawTextInput.value.trim();
+            if (singleFiles.length === 0 && !textVal) {
                 showToast('กรุณาวางรูปภาพ อัปโหลดไฟล์ หรือพิมพ์ข้อความรายการยาก่อนเริ่มประมวลผล', 'error');
                 return;
             }
 
-            setLoading(true, 'กำลังวิเคราะห์และสกัดข้อมูลยา...');
+            setLoading(true, 'กำลังวิเคราะห์และสกัดข้อมูลยาจากเอกสารทั้งหมด...');
+            hideToast();
 
             try {
-                const systemPrompt = `คุณคือผู้เชี่ยวชาญด้านเภสัชกรรมและระบบข้อมูลยา หน้าที่ของคุณคืออ่านข้อมูลยาจากรูปภาพ เอกสาร PDF หรือข้อความที่ให้มา แล้วสกัดรายการยาทั้งหมดออกมาในรูปแบบ JSON Array ที่กำหนดอย่างแม่นยำ
-กฎการแยกข้อมูลแต่ละรายการ:
-1. drugName (ชื่อยา): ระบุเฉพาะชื่อยา (Generic name หรือ Trade name) โดยไม่รวมความแรงยา
-2. strength (ความแรงยา): ระบุขนาดความแรงและหน่วย เช่น "500 mg", "10 mg/5 ml", "250 mcg" หากไม่มีให้ใส่ ""
-3. symbol (สัญลักษณ์ #): ให้ใส่เครื่องหมาย "#" เสมอ
-4. quantity (จำนวนยา): ระบุจำนวนและหน่วยนับ เช่น "30 เม็ด", "1 ขวด", "2 แผง", "60 tabs"
-5. usage (วิธีใช้): ระบุวิธีรับประทานหรือวิธีใช้ยาอย่างครบถ้วนชัดเจน เช่น "รับประทานครั้งละ 1 เม็ด วันละ 3 ครั้ง หลังอาหารเช้า กลางวัน เย็น"
+                const prompt = `คุณคือเภสัชกรผู้เชี่ยวชาญในการอ่านใบสั่งยา ฉลากยา และประวัติการรับยา
+จงสกัดรายการยา **ทั้งหมดจากทุกไฟล์ ทุกรูปภาพ และทุกข้อความที่แนบมา** ออกมาเป็น JSON Array โดยแต่ละรายการต้องมี 5 ฟิลด์ดังนี้:
+1. name: ชื่อยา (ทั้งชื่อสามัญหรือชื่อการค้าตามที่ปรากฏ ไม่รวมความแรงยา)
+2. strength: ความแรงยา (เช่น 500 mg, 10 mg/5 ml, 250 mcg หากไม่มีให้ใส่ "-")
+3. symbol: ใส่เครื่องหมาย "#" เสมอ
+4. quantity: จำนวนยาที่จ่าย (เช่น 30 เม็ด, 1 ขวด, 20 tab หากไม่มีให้ใส่ "-")
+5. usage: วิธีใช้ยาอย่างละเอียด (เช่น รับประทานครั้งละ 1 เม็ด วันละ 3 ครั้ง หลังอาหาร เช้า กลางวัน เย็น)
 
-หากมีหลายรายการให้เรียงตามลำดับที่ปรากฏในเอกสาร ห้ามตกหล่น`;
+กฎสำคัญ:
+- อ่านให้ครบทุกหน้า ทุกรูปภาพ ห้ามข้ามรายการใดๆ
+- แยกชื่อยาและความแรงยาออกจากกันให้ชัดเจน
+- ตอบกลับเป็น JSON Array เท่านั้น`;
 
-                const userParts = buildPartsFromSource(attachedFiles, textContent);
+                const userParts = [
+                    { text: prompt },
+                    ...buildGeminiParts(singleFiles, textVal, '=== ข้อมูลรายการยาที่ต้องการสกัด ===')
+                ];
 
                 const payload = {
-                    contents: [{ role: "user", parts: userParts }],
-                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ role: 'user', parts: userParts }],
                     generationConfig: {
-                        responseMimeType: "application/json",
+                        responseMimeType: 'application/json',
                         responseSchema: {
-                            type: "ARRAY",
+                            type: 'ARRAY',
                             items: {
-                                type: "OBJECT",
+                                type: 'OBJECT',
                                 properties: {
-                                    drugName: { type: "STRING" },
-                                    strength: { type: "STRING" },
-                                    symbol: { type: "STRING" },
-                                    quantity: { type: "STRING" },
-                                    usage: { type: "STRING" }
+                                    name: { type: 'STRING' },
+                                    strength: { type: 'STRING' },
+                                    symbol: { type: 'STRING' },
+                                    quantity: { type: 'STRING' },
+                                    usage: { type: 'STRING' }
                                 },
-                                required: ["drugName", "strength", "symbol", "quantity", "usage"]
+                                required: ['name', 'strength', 'symbol', 'quantity', 'usage']
                             }
                         }
                     }
                 };
 
                 const extracted = await callGeminiAPI(payload);
+                singleMedications = extracted.map(item => ({
+                    name: item.name || '',
+                    strength: item.strength || '',
+                    symbol: item.symbol || '#',
+                    quantity: item.quantity || '',
+                    usage: item.usage || ''
+                }));
 
-                if (Array.isArray(extracted) && extracted.length > 0) {
-                    extractedMedications = extracted.map(item => ({
-                        drugName: item.drugName || '',
-                        strength: item.strength || '',
-                        symbol: '#',
-                        quantity: item.quantity || '',
-                        usage: item.usage || ''
-                    }));
-                    renderTable();
-                    showToast(`สกัดข้อมูลยาสำเร็จ พบทั้งหมด ${extractedMedications.length} รายการ`, 'success');
-                } else {
-                    showToast('ไม่พบรายการยาในข้อมูลที่นำเข้า กรุณาตรวจสอบไฟล์หรือรูปภาพอีกครั้ง', 'error');
-                }
+                renderCurrentTable();
+                showToast(`สกัดข้อมูลยาสำเร็จ พบทั้งหมด ${singleMedications.length} รายการ`, 'success');
             } catch (error) {
                 console.error(error);
-                showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ AI กรุณาลองใหม่อีกครั้ง', 'error');
+                if (!localStorage.getItem('gemini_med_api_key')) {
+                    showToast('กรุณากดปุ่ม "ตั้งค่า API Key" ด้านบนขวาเพื่อใส่ Gemini API Key ก่อนใช้งาน', 'error');
+                    openApiKeyModal();
+                } else {
+                    showToast(`เกิดข้อผิดพลาด: ${error.message || 'กรุณาตรวจสอบ API Key หรือลองใหม่อีกครั้ง'}`, 'error');
+                }
             } finally {
                 setLoading(false);
             }
@@ -812,101 +905,102 @@
             const text1 = document.getElementById('text-input-1').value.trim();
             const text2 = document.getElementById('text-input-2').value.trim();
 
-            if ((slot1Files.length === 0 && !text1) || (slot2Files.length === 0 && !text2)) {
-                showToast('กรุณานำเข้าข้อมูลยาให้ครบทั้ง ชุดที่ 1 และ ชุดที่ 2 ก่อนกดเปรียบเทียบ', 'error');
+            if (compareFiles1.length === 0 && !text1) {
+                showToast('กรุณานำเข้าข้อมูลยา "ชุดที่ 1" ก่อนทำการเปรียบเทียบ', 'error');
+                return;
+            }
+            if (compareFiles2.length === 0 && !text2) {
+                showToast('กรุณานำเข้าข้อมูลยา "ชุดที่ 2" ก่อนทำการเปรียบเทียบ', 'error');
                 return;
             }
 
-            setLoading(true, 'กำลังเปรียบเทียบรายการยาทั้ง 2 ชุด (Medication Reconciliation)...');
+            setLoading(true, `กำลังรวบรวมและเปรียบเทียบข้อมูลทั้งหมด (ชุด 1: ${compareFiles1.length} ไฟล์, ชุด 2: ${compareFiles2.length} ไฟล์)...`);
+            hideToast();
 
             try {
-                const systemPrompt = `คุณคือเภสัชกรผู้เชี่ยวชาญด้านการตรวจสอบความสอดคล้องของรายการยา (Medication Reconciliation)
-หน้าที่ของคุณคือสกัดรายการยาทั้งหมดจาก "ชุดที่ 1 (รายการยาเดิม/ต้นฉบับ)" (รวมทุกรูปภาพและไฟล์ที่แนบในชุดที่ 1) และ "ชุดที่ 2 (รายการยาใหม่/ที่ได้รับจริง)" (รวมทุกรูปภาพและไฟล์ที่แนบในชุดที่ 2) แล้วนำมาจับคู่เปรียบเทียบแบบ 1 ต่อ 1 ในบรรทัดเดียวกัน
+                const prompt = `คุณคือเภสัชกรผู้เชี่ยวชาญด้าน Medication Reconciliation (การประสานรายการยา)
+จงตรวจสอบและรวบรวมรายการยา **จากทุกไฟล์ ทุกรูปภาพ และทุกข้อความที่ลงไว้ทั้งหมด** ใน "ชุดที่ 1" และ "ชุดที่ 2" แบบไม่ตกหล่นแม้แต่รายการเดียว (หากชุดใดมีหลายรูปภาพหรือหลายหน้า ต้องอ่านให้ครบทุกรูปและนำมารวมเป็นรายการทั้งหมดของชุดนั้นก่อนเปรียบเทียบ หากมียาซ้ำกันภายในชุดเดียวกันให้รวมจำนวนหรือพิจารณาตามจริง)
 
-กฎสำคัญในการจัดบรรทัด:
-- หากรายการยาในชุดที่ 1 และชุดที่ 2 เป็นตัวยาเดียวกัน (ชื่อสามัญหรือชื่อการค้าเดียวกัน) **ต้องรวมให้อยู่ในบรรทัดเดียวกันเสมอ**
-- หากข้อมูลของตัวยานั้นเหมือนกันทั้งชื่อยา ความแรง จำนวน และวิธีใช้ ให้กำหนด status เป็น "เหมือนเดิม"
-- หากตัวยาเดียวกันอยู่ในบรรทัดเดียวกัน แต่มีความแรง จำนวน หรือวิธีใช้ต่างกัน ให้กำหนด status เป็น "ปรับเปลี่ยน"
+กฎสำคัญในการจับคู่และจัดรูปแบบผลลัพธ์:
+1. ต้องนำรายการยา **ทุกตัวจากทุกไฟล์/ทุกรูปภาพ** ของชุดที่ 1 และชุดที่ 2 มาเปรียบเทียบกันทั้งหมด ห้ามข้ามรูปใดรูปหนึ่ง
+2. จับคู่รายการยาที่เป็นตัวยาเดียวกันหรือยาตัวเดียวกันระหว่างชุดที่ 1 และชุดที่ 2 ให้อยู่ใน **แถวเดียวกัน (1 ต่อ 1)** เสมอ ห้ามแยกเป็น 2 แถว
+3. แยกเก็บค่าของชุดที่ 1 และชุดที่ 2 ออกจากกันในแต่ละฟิลด์ให้ชัดเจน:
+   - name: ชื่อยา (หากเหมือนกันให้ใส่ชื่อยาเดียว หากชื่อการค้าต่างกันแต่ตัวยาเดียวกันให้ระบุ เช่น "Paracetamol (Tylenol)")
+   - status: เลือกได้ 4 ค่าเท่านั้น คือ "เหมือนเดิม", "ปรับเปลี่ยน", "หยุดยา", หรือ "เพิ่มใหม่"
+   - strength1: ความแรงยาในชุดที่ 1 (หากเป็นยาเพิ่มใหม่ไม่มีในชุด 1 ให้ใส่ "-")
+   - strength2: ความแรงยาในชุดที่ 2 (หากถูกหยุดยาไม่มีในชุด 2 ให้ใส่ "-")
+   - quantity1: จำนวนยาในชุดที่ 1 (หากไม่มีให้ใส่ "-")
+   - quantity2: จำนวนยาในชุดที่ 2 (หากไม่มีให้ใส่ "-")
+   - usage1: วิธีใช้ยาในชุดที่ 1 (หากไม่มีให้ใส่ "-")
+   - usage2: วิธีใช้ยาในชุดที่ 2 (หากไม่มีให้ใส่ "-")
+   - strength: (สำหรับมุมมองรวม) หากเหมือนกันให้ใส่ค่าเดียว หากต่างกันให้ใส่ "ชุด1 -> ชุด2"
+   - symbol: ใส่ "#" เสมอ
+   - quantity: (สำหรับมุมมองรวม) หากเหมือนกันให้ใส่ค่าเดียว หากต่างกันให้ใส่ "ชุด1 -> ชุด2"
+   - usage: (สำหรับมุมมองรวม) หากเหมือนกันให้ใส่ค่าเดียว หากต่างกันให้ใส่ "ชุด1 -> ชุด2"
+   - diffNote: ข้อแตกต่าง/รายละเอียดการเปลี่ยนแปลง (เช่น "ตรงกันทุกประการ", "เปลี่ยนความแรงจาก 500mg เป็น 1000mg", "มีเฉพาะชุดที่ 1", "เพิ่มใหม่ในชุดที่ 2")`;
 
-ส่งออกผลลัพธ์เป็น JSON Array โดยแต่ละรายการมีฟิลด์ดังนี้:
-- status: สถานะการเปรียบเทียบ ต้องเป็นหนึ่งใน 4 ค่านี้เท่านั้น:
-  1. "เหมือนเดิม" (ตัวยา ความแรง จำนวน และวิธีใช้ตรงกัน อยู่ในบรรทัดเดียวกัน)
-  2. "ปรับเปลี่ยน" (ตัวยาเดียวกัน อยู่ในบรรทัดเดียวกัน แต่ความแรง จำนวน หรือวิธีใช้เปลี่ยนแปลงไป)
-  3. "เพิ่มใหม่" (มีในชุดที่ 2 แต่ไม่มีในชุดที่ 1)
-  4. "หยุดยา" (มีในชุดที่ 1 แต่ถูกตัดออก/ไม่มีในชุดที่ 2)
-- drugName: ชื่อยา (เน้นชื่อยาหลักของชุดที่ 2 หรือชื่อชุดที่ 1 หากถูกหยุดยา)
-- strength1: ความแรงของยาในชุดที่ 1 (หากไม่มีในชุดที่ 1 ให้ใส่ "-")
-- strength2: ความแรงของยาในชุดที่ 2 (หากไม่มีในชุดที่ 2 ให้ใส่ "-")
-- strength: ความแรงของยาแบบสรุป (ถ้าเหมือนกันให้ใส่ค่าเดียว เช่น "500 mg" ถ้าเปลี่ยนให้ใส่ "5 mg -> 10 mg")
-- symbol: ให้ใส่เครื่องหมาย "#" เสมอ
-- quantity1: จำนวนยาในชุดที่ 1 (หากไม่มีในชุดที่ 1 ให้ใส่ "-")
-- quantity2: จำนวนยาในชุดที่ 2 (หากไม่มีในชุดที่ 2 ให้ใส่ "-")
-- quantity: จำนวนยาแบบสรุป (ถ้าเหมือนกันให้ใส่ค่าเดียว เช่น "30 เม็ด" ถ้าเปลี่ยนให้ใส่ "30 -> 60 เม็ด")
-- usage1: วิธีใช้ยาในชุดที่ 1 (หากไม่มีในชุดที่ 1 ให้ใส่ "-")
-- usage2: วิธีใช้ยาในชุดที่ 2 (หากไม่มีในชุดที่ 2 ให้ใส่ "-")
-- usage: วิธีใช้ยาแบบสรุป (ถ้าเหมือนกันให้ใส่วิธีใช้เดียว ถ้าเปลี่ยนให้ระบุชัดเจน)
-- diffNote: คำอธิบายสั้นๆ ชัดเจนถึงความเปลี่ยนแปลง (เช่น "เหมือนเดิมทุกประการ", "เพิ่มความแรงจาก 5 mg เป็น 10 mg", "เปลี่ยนวิธีใช้จากวันละ 2 ครั้ง เป็น 1 ครั้ง", "ยาเพิ่มใหม่ในชุดที่ 2", "ไม่พบยานี้ในชุดที่ 2")`;
-
-                const parts1 = buildPartsFromSource(slot1Files, text1, `=== เริ่มต้นข้อมูลยา ชุดที่ 1 (รายการยาเดิม / ต้นฉบับ - รวม ${slot1Files.length} ไฟล์) ===`);
-                const parts2 = buildPartsFromSource(slot2Files, text2, `=== เริ่มต้นข้อมูลยา ชุดที่ 2 (รายการยาใหม่ / ยาที่ได้รับจริง - รวม ${slot2Files.length} ไฟล์) ===`);
-                const combinedParts = [...parts1, ...parts2];
+                const userParts = [
+                    { text: prompt },
+                    ...buildGeminiParts(compareFiles1, text1, `=== เริ่มต้นข้อมูลยาชุดที่ 1 (ทั้งหมด ${compareFiles1.length} ไฟล์${text1 ? ' + ข้อความ' : ''}) ===`),
+                    ...buildGeminiParts(compareFiles2, text2, `=== เริ่มต้นข้อมูลยาชุดที่ 2 (ทั้งหมด ${compareFiles2.length} ไฟล์${text2 ? ' + ข้อความ' : ''}) ===`)
+                ];
 
                 const payload = {
-                    contents: [{ role: "user", parts: combinedParts }],
-                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ role: 'user', parts: userParts }],
                     generationConfig: {
-                        responseMimeType: "application/json",
+                        responseMimeType: 'application/json',
                         responseSchema: {
-                            type: "ARRAY",
+                            type: 'ARRAY',
                             items: {
-                                type: "OBJECT",
+                                type: 'OBJECT',
                                 properties: {
-                                    status: { type: "STRING", enum: ["เหมือนเดิม", "ปรับเปลี่ยน", "เพิ่มใหม่", "หยุดยา"] },
-                                    drugName: { type: "STRING" },
-                                    strength1: { type: "STRING" },
-                                    strength2: { type: "STRING" },
-                                    strength: { type: "STRING" },
-                                    symbol: { type: "STRING" },
-                                    quantity1: { type: "STRING" },
-                                    quantity2: { type: "STRING" },
-                                    quantity: { type: "STRING" },
-                                    usage1: { type: "STRING" },
-                                    usage2: { type: "STRING" },
-                                    usage: { type: "STRING" },
-                                    diffNote: { type: "STRING" }
+                                    name: { type: 'STRING' },
+                                    status: { type: 'STRING' },
+                                    strength1: { type: 'STRING' },
+                                    strength2: { type: 'STRING' },
+                                    quantity1: { type: 'STRING' },
+                                    quantity2: { type: 'STRING' },
+                                    usage1: { type: 'STRING' },
+                                    usage2: { type: 'STRING' },
+                                    strength: { type: 'STRING' },
+                                    symbol: { type: 'STRING' },
+                                    quantity: { type: 'STRING' },
+                                    usage: { type: 'STRING' },
+                                    diffNote: { type: 'STRING' }
                                 },
-                                required: ["status", "drugName", "strength1", "strength2", "strength", "symbol", "quantity1", "quantity2", "quantity", "usage1", "usage2", "usage", "diffNote"]
+                                required: ['name', 'status', 'strength1', 'strength2', 'quantity1', 'quantity2', 'usage1', 'usage2', 'strength', 'symbol', 'quantity', 'usage', 'diffNote']
                             }
                         }
                     }
                 };
 
-                const results = await callGeminiAPI(payload);
+                const compared = await callGeminiAPI(payload);
+                compareMedications = compared.map(item => ({
+                    name: item.name || '',
+                    status: item.status || 'เหมือนเดิม',
+                    strength1: item.strength1 || '-',
+                    strength2: item.strength2 || '-',
+                    quantity1: item.quantity1 || '-',
+                    quantity2: item.quantity2 || '-',
+                    usage1: item.usage1 || '-',
+                    usage2: item.usage2 || '-',
+                    strength: item.strength || '',
+                    symbol: item.symbol || '#',
+                    quantity: item.quantity || '',
+                    usage: item.usage || '',
+                    diffNote: item.diffNote || ''
+                }));
 
-                if (Array.isArray(results) && results.length > 0) {
-                    comparisonResults = results.map(item => ({
-                        status: item.status || 'เหมือนเดิม',
-                        drugName: item.drugName || '',
-                        strength1: item.strength1 || item.strength || '-',
-                        strength2: item.strength2 || item.strength || '-',
-                        strength: item.strength || '',
-                        symbol: '#',
-                        quantity1: item.quantity1 || item.quantity || '-',
-                        quantity2: item.quantity2 || item.quantity || '-',
-                        quantity: item.quantity || '',
-                        usage1: item.usage1 || item.usage || '-',
-                        usage2: item.usage2 || item.usage || '-',
-                        usage: item.usage || '',
-                        diffNote: item.diffNote || ''
-                    }));
-                    renderTable();
-                    showToast(`เปรียบเทียบรายการยาเสร็จสมบูรณ์ พบทั้งหมด ${comparisonResults.length} รายการ`, 'success');
-                } else {
-                    showToast('ไม่สามารถเปรียบเทียบข้อมูลได้ กรุณาตรวจสอบรูปภาพหรือข้อความของทั้ง 2 ชุด', 'error');
-                }
+                renderCurrentTable();
+                showToast(`เปรียบเทียบข้อมูลสำเร็จ พบรายการยาทั้งหมด ${compareMedications.length} รายการ`, 'success');
             } catch (error) {
                 console.error(error);
-                showToast('เกิดข้อผิดพลาดระหว่างการเปรียบเทียบ กรุณาลองใหม่อีกครั้ง', 'error');
+                if (!localStorage.getItem('gemini_med_api_key')) {
+                    showToast('กรุณากดปุ่ม "ตั้งค่า API Key" ด้านบนขวาเพื่อใส่ Gemini API Key ก่อนใช้งาน', 'error');
+                    openApiKeyModal();
+                } else {
+                    showToast(`เกิดข้อผิดพลาดระหว่างการเปรียบเทียบ: ${error.message || 'กรุณาตรวจสอบ API Key หรือลองใหม่อีกครั้ง'}`, 'error');
+                }
             } finally {
                 setLoading(false);
             }
@@ -914,7 +1008,7 @@
 
         function setLoading(isLoading, titleText = '') {
             if (isLoading) {
-                if (titleText) loadingTitle.textContent = titleText;
+                loadingTitle.textContent = titleText;
                 loadingState.classList.remove('hidden');
                 emptyState.classList.add('hidden');
                 tableContainer.classList.add('hidden');
@@ -929,22 +1023,11 @@
             }
         }
 
-        function getStatusBadgeClass(status) {
-            switch (status) {
-                case 'เหมือนเดิม': return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-                case 'ปรับเปลี่ยน': return 'bg-amber-100 text-amber-800 border-amber-200';
-                case 'เพิ่มใหม่': return 'bg-sky-100 text-sky-800 border-sky-200';
-                case 'หยุดยา': return 'bg-rose-100 text-rose-800 border-rose-200';
-                default: return 'bg-slate-100 text-slate-800 border-slate-200';
-            }
-        }
+        // Table Rendering & Editing
+        function renderCurrentTable() {
+            const data = currentMode === 'single' ? singleMedications : compareMedications;
 
-        // Render Interactive Data Table (Handles both Single & Compare modes)
-        function renderTable() {
-            const activeList = appMode === 'single' ? extractedMedications : comparisonResults;
-            rowCount.textContent = activeList.length;
-
-            if (activeList.length === 0) {
+            if (data.length === 0) {
                 emptyState.classList.remove('hidden');
                 tableContainer.classList.add('hidden');
                 tableFooter.classList.add('hidden');
@@ -957,10 +1040,11 @@
             tableContainer.classList.remove('hidden');
             tableFooter.classList.remove('hidden');
             exportBtn.disabled = false;
+            rowCount.textContent = data.length;
 
-            if (appMode === 'single') {
+            if (currentMode === 'single') {
                 compareSummaryBar.classList.add('hidden');
-                medTableHead.innerHTML = `
+                tableHead.innerHTML = `
                     <tr class="bg-slate-100 text-slate-700 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
                         <th class="py-3 px-3 text-center w-14">ลำดับ</th>
                         <th class="py-3 px-3 min-w-[160px]">ชื่อยา</th>
@@ -971,367 +1055,321 @@
                         <th class="py-3 px-2 text-center w-12">ลบ</th>
                     </tr>
                 `;
-
-                medTableBody.innerHTML = extractedMedications.map((med, index) => `
+                tableBody.innerHTML = data.map((row, idx) => `
                     <tr class="hover:bg-slate-50/80 transition-colors">
-                        <td class="py-2 px-3 text-center font-semibold text-slate-500">${index + 1}</td>
-                        <td class="py-2 px-2">
-                            <input type="text" value="${escapeHtml(med.drugName)}" data-index="${index}" data-field="drugName"
-                                class="w-full px-2.5 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none bg-transparent font-medium text-slate-800">
-                        </td>
-                        <td class="py-2 px-2">
-                            <input type="text" value="${escapeHtml(med.strength)}" data-index="${index}" data-field="strength"
-                                class="w-full px-2.5 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none bg-transparent text-slate-700">
-                        </td>
-                        <td class="py-2 px-1 text-center">
-                            <input type="text" value="${escapeHtml(med.symbol)}" data-index="${index}" data-field="symbol"
-                                class="w-9 text-center px-1 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none bg-teal-50/60 font-bold text-teal-700">
-                        </td>
-                        <td class="py-2 px-2">
-                            <input type="text" value="${escapeHtml(med.quantity)}" data-index="${index}" data-field="quantity"
-                                class="w-full px-2.5 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none bg-transparent text-slate-700">
-                        </td>
-                        <td class="py-2 px-2">
-                            <input type="text" value="${escapeHtml(med.usage)}" data-index="${index}" data-field="usage"
-                                class="w-full px-2.5 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white focus:outline-none bg-transparent text-slate-700">
-                        </td>
+                        <td class="py-2 px-3 text-center font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.name)}" onchange="updateField(${idx}, 'name', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white bg-transparent text-sm font-medium text-slate-800 focus:outline-none"></td>
+                        <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.strength)}" onchange="updateField(${idx}, 'strength', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white bg-transparent text-sm text-slate-700 focus:outline-none"></td>
+                        <td class="py-2 px-2 text-center"><input type="text" value="${escapeHtml(row.symbol)}" onchange="updateField(${idx}, 'symbol', this.value)" class="w-10 text-center px-1 py-1 rounded border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white bg-transparent text-sm font-bold text-teal-700 focus:outline-none"></td>
+                        <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.quantity)}" onchange="updateField(${idx}, 'quantity', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white bg-transparent text-sm text-slate-700 focus:outline-none"></td>
+                        <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.usage)}" onchange="updateField(${idx}, 'usage', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-teal-500 focus:bg-white bg-transparent text-sm text-slate-700 focus:outline-none"></td>
                         <td class="py-2 px-2 text-center">
-                            <button onclick="deleteRow(${index})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบแถวนี้">
+                            <button onclick="deleteRow(${idx})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบรายการนี้">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </td>
                     </tr>
                 `).join('');
             } else {
-                // Compare Mode Summary Counts & Labels
+                // Compare Mode Summary Counts
                 compareSummaryBar.classList.remove('hidden');
-                document.getElementById('count-same').textContent = comparisonResults.filter(r => r.status === 'เหมือนเดิม').length;
-                document.getElementById('count-modified').textContent = comparisonResults.filter(r => r.status === 'ปรับเปลี่ยน').length;
-                document.getElementById('count-added').textContent = comparisonResults.filter(r => r.status === 'เพิ่มใหม่').length;
-                document.getElementById('count-removed').textContent = comparisonResults.filter(r => r.status === 'หยุดยา').length;
+                const counts = { same: 0, modified: 0, removed: 0, added: 0 };
+                data.forEach(r => {
+                    if (r.status === 'เหมือนเดิม' || r.status === 'เหมือนกัน') counts.same++;
+                    else if (r.status === 'หยุดยา' || r.status === 'มีเฉพาะแหล่ง 1') counts.removed++;
+                    else if (r.status === 'เพิ่มใหม่' || r.status === 'มีเฉพาะแหล่ง 2') counts.added++;
+                    else counts.modified++;
+                });
 
                 if (compareViewStyle === 'split') {
                     document.getElementById('label-same').textContent = 'เหมือนกัน';
                     document.getElementById('label-modified').textContent = 'แตกต่าง';
                     document.getElementById('label-removed').textContent = 'มีเฉพาะแหล่ง 1';
                     document.getElementById('label-added').textContent = 'มีเฉพาะแหล่ง 2';
-
-                    medTableHead.innerHTML = `
-                        <tr class="bg-slate-100/90 text-slate-700 text-xs font-bold border-b border-slate-200">
-                            <th class="py-3 px-2.5 text-center w-12">#</th>
-                            <th class="py-3 px-2.5 min-w-[160px]">ชื่อยา</th>
-                            <th class="py-3 px-2.5 min-w-[125px]">สถานะ</th>
-                            <th class="py-3 px-2.5 min-w-[95px]">ความแรง 1</th>
-                            <th class="py-3 px-2.5 min-w-[95px]">ความแรง 2</th>
-                            <th class="py-3 px-2.5 min-w-[85px]">จำนวน 1</th>
-                            <th class="py-3 px-2.5 min-w-[85px]">จำนวน 2</th>
-                            <th class="py-3 px-2.5 min-w-[155px]">วิธีใช้ 1</th>
-                            <th class="py-3 px-2.5 min-w-[155px]">วิธีใช้ 2</th>
-                            <th class="py-3 px-2.5 min-w-[170px]">ข้อแตกต่าง</th>
-                            <th class="py-3 px-2 text-center w-10">ลบ</th>
-                        </tr>
-                    `;
-
-                    medTableBody.innerHTML = comparisonResults.map((item, index) => `
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                            <td class="py-2 px-2 text-center font-semibold text-slate-500">${index + 1}</td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.drugName)}" data-index="${index}" data-field="drugName"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent font-medium text-slate-800 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <select data-index="${index}" data-field="status" class="w-full text-xs font-semibold px-2 py-1.5 rounded-lg border ${getStatusBadgeClass(item.status)} focus:outline-none">
-                                    <option value="เหมือนเดิม" ${item.status === 'เหมือนเดิม' ? 'selected' : ''}>เหมือนกัน</option>
-                                    <option value="ปรับเปลี่ยน" ${item.status === 'ปรับเปลี่ยน' ? 'selected' : ''}>แตกต่าง</option>
-                                    <option value="หยุดยา" ${item.status === 'หยุดยา' ? 'selected' : ''}>มีเฉพาะแหล่ง 1</option>
-                                    <option value="เพิ่มใหม่" ${item.status === 'เพิ่มใหม่' ? 'selected' : ''}>มีเฉพาะแหล่ง 2</option>
-                                </select>
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.strength1)}" data-index="${index}" data-field="strength1"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.strength2)}" data-index="${index}" data-field="strength2"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.quantity1)}" data-index="${index}" data-field="quantity1"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.quantity2)}" data-index="${index}" data-field="quantity2"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.usage1)}" data-index="${index}" data-field="usage1"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.usage2)}" data-index="${index}" data-field="usage2"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.diffNote)}" data-index="${index}" data-field="diffNote"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-indigo-700 font-medium text-xs">
-                            </td>
-                            <td class="py-2 px-1.5 text-center">
-                                <button onclick="deleteRow(${index})" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบแถวนี้">
-                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                                </button>
-                            </td>
-                        </tr>
-                    `).join('');
                 } else {
                     document.getElementById('label-same').textContent = 'เหมือนเดิม';
                     document.getElementById('label-modified').textContent = 'ปรับเปลี่ยน';
                     document.getElementById('label-removed').textContent = 'หยุดยา/ไม่มีในชุดใหม่';
                     document.getElementById('label-added').textContent = 'เพิ่มใหม่';
+                }
 
-                    medTableHead.innerHTML = `
-                        <tr class="bg-indigo-50/80 text-slate-700 text-xs font-bold uppercase tracking-wider border-b border-slate-200">
-                            <th class="py-3 px-2 text-center w-12">ลำดับ</th>
-                            <th class="py-3 px-2 min-w-[115px]">สถานะ</th>
-                            <th class="py-3 px-2 min-w-[150px]">ชื่อยา</th>
-                            <th class="py-3 px-2 min-w-[100px]">ความแรงยา</th>
-                            <th class="py-3 px-1 text-center w-10">#</th>
-                            <th class="py-3 px-2 min-w-[90px]">จำนวนยา</th>
-                            <th class="py-3 px-2 min-w-[170px]">วิธีใช้</th>
-                            <th class="py-3 px-2 min-w-[170px]">รายละเอียดการเปลี่ยนแปลง</th>
+                document.getElementById('count-same').textContent = counts.same;
+                document.getElementById('count-modified').textContent = counts.modified;
+                document.getElementById('count-removed').textContent = counts.removed;
+                document.getElementById('count-added').textContent = counts.added;
+
+                if (compareViewStyle === 'split') {
+                    // SPLIT VIEW (Matching user screenshot: # | ชื่อยา | สถานะ | ความแรง 1 | ความแรง 2 | จำนวน 1 | จำนวน 2 | วิธีใช้ 1 | วิธีใช้ 2 | ข้อแตกต่าง)
+                    tableHead.innerHTML = `
+                        <tr class="bg-slate-100 text-slate-700 text-xs font-bold tracking-wider border-b border-slate-200">
+                            <th class="py-3 px-2.5 text-center w-10">#</th>
+                            <th class="py-3 px-3 min-w-[150px]">ชื่อยา</th>
+                            <th class="py-3 px-2.5 min-w-[115px]">สถานะ</th>
+                            <th class="py-3 px-2.5 min-w-[95px] bg-indigo-50/60">ความแรง 1</th>
+                            <th class="py-3 px-2.5 min-w-[95px] bg-teal-50/60">ความแรง 2</th>
+                            <th class="py-3 px-2.5 min-w-[80px] bg-indigo-50/60">จำนวน 1</th>
+                            <th class="py-3 px-2.5 min-w-[80px] bg-teal-50/60">จำนวน 2</th>
+                            <th class="py-3 px-2.5 min-w-[160px] bg-indigo-50/60">วิธีใช้ 1</th>
+                            <th class="py-3 px-2.5 min-w-[160px] bg-teal-50/60">วิธีใช้ 2</th>
+                            <th class="py-3 px-3 min-w-[170px]">ข้อแตกต่าง</th>
                             <th class="py-3 px-2 text-center w-10">ลบ</th>
                         </tr>
                     `;
 
-                    medTableBody.innerHTML = comparisonResults.map((item, index) => `
-                        <tr class="hover:bg-slate-50/80 transition-colors">
-                            <td class="py-2 px-2 text-center font-semibold text-slate-500">${index + 1}</td>
+                    tableBody.innerHTML = data.map((row, idx) => {
+                        const isSame = row.status === 'เหมือนเดิม' || row.status === 'เหมือนกัน';
+                        const isRemoved = row.status === 'หยุดยา' || row.status === 'มีเฉพาะแหล่ง 1';
+                        const isAdded = row.status === 'เพิ่มใหม่' || row.status === 'มีเฉพาะแหล่ง 2';
+
+                        let rowBg = 'hover:bg-slate-50/80';
+                        let badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                        if (isSame) {
+                            badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                        } else if (isRemoved) {
+                            rowBg = 'bg-rose-50/30 hover:bg-rose-50/60';
+                            badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
+                        } else if (isAdded) {
+                            rowBg = 'bg-sky-50/30 hover:bg-sky-50/60';
+                            badgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
+                        } else {
+                            rowBg = 'bg-amber-50/30 hover:bg-amber-50/60';
+                        }
+
+                        const displayStatus = isSame ? 'เหมือนกัน' : (isRemoved ? 'มีเฉพาะแหล่ง 1' : (isAdded ? 'มีเฉพาะแหล่ง 2' : 'แตกต่าง'));
+
+                        return `
+                        <tr class="${rowBg} transition-colors">
+                            <td class="py-2 px-2.5 text-center font-semibold text-slate-500">${idx + 1}</td>
+                            <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.name)}" onchange="updateField(${idx}, 'name', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"></td>
                             <td class="py-2 px-2">
-                                <select data-index="${index}" data-field="status" class="w-full text-xs font-semibold px-2 py-1.5 rounded-lg border ${getStatusBadgeClass(item.status)} focus:outline-none">
-                                    <option value="เหมือนเดิม" ${item.status === 'เหมือนเดิม' ? 'selected' : ''}>เหมือนเดิม</option>
-                                    <option value="ปรับเปลี่ยน" ${item.status === 'ปรับเปลี่ยน' ? 'selected' : ''}>ปรับเปลี่ยน</option>
-                                    <option value="เพิ่มใหม่" ${item.status === 'เพิ่มใหม่' ? 'selected' : ''}>เพิ่มใหม่</option>
-                                    <option value="หยุดยา" ${item.status === 'หยุดยา' ? 'selected' : ''}>หยุดยา</option>
-                                </select>
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-bold border ${badgeClass}">${displayStatus}</span>
                             </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.drugName)}" data-index="${index}" data-field="drugName"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent font-medium text-slate-800 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.strength)}" data-index="${index}" data-field="strength"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1 text-center">
-                                <input type="text" value="${escapeHtml(item.symbol)}" data-index="${index}" data-field="symbol"
-                                    class="w-8 text-center px-1 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-teal-50/60 font-bold text-teal-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.quantity)}" data-index="${index}" data-field="quantity"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.usage)}" data-index="${index}" data-field="usage"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-slate-700 text-xs">
-                            </td>
-                            <td class="py-2 px-1.5">
-                                <input type="text" value="${escapeHtml(item.diffNote)}" data-index="${index}" data-field="diffNote"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white focus:outline-none bg-transparent text-indigo-700 font-medium text-xs">
-                            </td>
-                            <td class="py-2 px-1.5 text-center">
-                                <button onclick="deleteRow(${index})" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบแถวนี้">
+                            <td class="py-2 px-1.5 bg-indigo-50/20"><input type="text" value="${escapeHtml(row.strength1)}" onchange="updateField(${idx}, 'strength1', this.value)" class="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-1.5 bg-teal-50/20"><input type="text" value="${escapeHtml(row.strength2)}" onchange="updateField(${idx}, 'strength2', this.value)" class="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-1.5 bg-indigo-50/20"><input type="text" value="${escapeHtml(row.quantity1)}" onchange="updateField(${idx}, 'quantity1', this.value)" class="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-1.5 bg-teal-50/20"><input type="text" value="${escapeHtml(row.quantity2)}" onchange="updateField(${idx}, 'quantity2', this.value)" class="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-1.5 bg-indigo-50/20"><input type="text" value="${escapeHtml(row.usage1)}" onchange="updateField(${idx}, 'usage1', this.value)" class="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-1.5 bg-teal-50/20"><input type="text" value="${escapeHtml(row.usage2)}" onchange="updateField(${idx}, 'usage2', this.value)" class="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.diffNote)}" onchange="updateField(${idx}, 'diffNote', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-600 focus:outline-none"></td>
+                            <td class="py-2 px-2 text-center">
+                                <button onclick="deleteRow(${idx})" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบรายการนี้">
                                     <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                                 </button>
                             </td>
                         </tr>
-                    `).join('');
+                    `}).join('');
+                } else {
+                    // MERGED VIEW (Compact 1-row comparison)
+                    tableHead.innerHTML = `
+                        <tr class="bg-indigo-50 text-indigo-950 text-xs font-bold uppercase tracking-wider border-b border-indigo-200">
+                            <th class="py-3 px-2.5 text-center w-12">ลำดับ</th>
+                            <th class="py-3 px-2.5 min-w-[115px]">สถานะ</th>
+                            <th class="py-3 px-2.5 min-w-[150px]">ชื่อยา</th>
+                            <th class="py-3 px-2.5 min-w-[105px]">ความแรงยา</th>
+                            <th class="py-3 px-2 text-center w-10">#</th>
+                            <th class="py-3 px-2.5 min-w-[95px]">จำนวนยา</th>
+                            <th class="py-3 px-2.5 min-w-[180px]">วิธีใช้</th>
+                            <th class="py-3 px-2.5 min-w-[170px]">รายละเอียดความต่าง</th>
+                            <th class="py-3 px-2 text-center w-10">ลบ</th>
+                        </tr>
+                    `;
+
+                    tableBody.innerHTML = data.map((row, idx) => {
+                        let rowBg = 'hover:bg-slate-50/80';
+                        let badgeClass = 'bg-amber-100 text-amber-800 border-amber-200';
+                        if (row.status === 'เหมือนเดิม' || row.status === 'เหมือนกัน') {
+                            badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                        } else if (row.status === 'หยุดยา' || row.status === 'มีเฉพาะแหล่ง 1') {
+                            rowBg = 'bg-rose-50/40 hover:bg-rose-50/70';
+                            badgeClass = 'bg-rose-100 text-rose-800 border-rose-200';
+                        } else if (row.status === 'เพิ่มใหม่' || row.status === 'มีเฉพาะแหล่ง 2') {
+                            rowBg = 'bg-sky-50/40 hover:bg-sky-50/70';
+                            badgeClass = 'bg-sky-100 text-sky-800 border-sky-200';
+                        } else {
+                            rowBg = 'bg-amber-50/40 hover:bg-amber-50/70';
+                        }
+
+                        return `
+                        <tr class="${rowBg} transition-colors">
+                            <td class="py-2 px-2.5 text-center font-semibold text-slate-500">${idx + 1}</td>
+                            <td class="py-2 px-2">
+                                <select onchange="updateField(${idx}, 'status', this.value)" class="text-xs font-bold px-2 py-1 rounded-lg border ${badgeClass} focus:outline-none cursor-pointer">
+                                    <option value="เหมือนเดิม" ${row.status === 'เหมือนเดิม' || row.status === 'เหมือนกัน' ? 'selected' : ''}>เหมือนเดิม</option>
+                                    <option value="ปรับเปลี่ยน" ${row.status === 'ปรับเปลี่ยน' || row.status === 'แตกต่าง' ? 'selected' : ''}>ปรับเปลี่ยน</option>
+                                    <option value="หยุดยา" ${row.status === 'หยุดยา' || row.status === 'มีเฉพาะแหล่ง 1' ? 'selected' : ''}>หยุดยา</option>
+                                    <option value="เพิ่มใหม่" ${row.status === 'เพิ่มใหม่' || row.status === 'มีเฉพาะแหล่ง 2' ? 'selected' : ''}>เพิ่มใหม่</option>
+                                </select>
+                            </td>
+                            <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.name)}" onchange="updateField(${idx}, 'name', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"></td>
+                            <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.strength)}" onchange="updateField(${idx}, 'strength', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-1 text-center"><input type="text" value="${escapeHtml(row.symbol)}" onchange="updateField(${idx}, 'symbol', this.value)" class="w-8 text-center px-1 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs font-bold text-indigo-700 focus:outline-none"></td>
+                            <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.quantity)}" onchange="updateField(${idx}, 'quantity', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.usage)}" onchange="updateField(${idx}, 'usage', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-700 focus:outline-none"></td>
+                            <td class="py-2 px-2"><input type="text" value="${escapeHtml(row.diffNote)}" onchange="updateField(${idx}, 'diffNote', this.value)" class="w-full px-2 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent text-xs text-slate-600 focus:outline-none"></td>
+                            <td class="py-2 px-2 text-center">
+                                <button onclick="deleteRow(${idx})" class="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบรายการนี้">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `}).join('');
                 }
             }
-
-            // Re-bind input & select change listeners
-            medTableBody.querySelectorAll('input, select').forEach(el => {
-                el.addEventListener('change', (e) => {
-                    const idx = parseInt(e.target.dataset.index, 10);
-                    const field = e.target.dataset.field;
-                    if (appMode === 'single') {
-                        extractedMedications[idx][field] = e.target.value;
-                    } else {
-                        comparisonResults[idx][field] = e.target.value;
-                        if (field === 'status') renderTable();
-                    }
-                });
-            });
-
             initIcons();
         }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            return String(text)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function updateField(index, key, value) {
+            const data = currentMode === 'single' ? singleMedications : compareMedications;
+            if (data[index]) {
+                data[index][key] = value;
+                if (key === 'status') renderCurrentTable();
+            }
         }
 
         function deleteRow(index) {
-            if (appMode === 'single') {
-                extractedMedications.splice(index, 1);
-            } else {
-                comparisonResults.splice(index, 1);
-            }
-            renderTable();
+            const data = currentMode === 'single' ? singleMedications : compareMedications;
+            data.splice(index, 1);
+            renderCurrentTable();
         }
 
         addRowBtn.addEventListener('click', () => {
-            if (appMode === 'single') {
-                extractedMedications.push({
-                    drugName: '',
-                    strength: '',
-                    symbol: '#',
-                    quantity: '',
-                    usage: ''
-                });
+            if (currentMode === 'single') {
+                singleMedications.push({ name: '', strength: '', symbol: '#', quantity: '', usage: '' });
             } else {
-                comparisonResults.push({
+                compareMedications.push({
+                    name: '',
                     status: 'เพิ่มใหม่',
-                    drugName: '',
                     strength1: '-',
                     strength2: '',
-                    strength: '',
-                    symbol: '#',
                     quantity1: '-',
                     quantity2: '',
-                    quantity: '',
                     usage1: '-',
                     usage2: '',
+                    strength: '',
+                    symbol: '#',
+                    quantity: '',
                     usage: '',
-                    diffNote: ''
+                    diffNote: 'เพิ่มรายการด้วยตนเอง'
                 });
             }
-            renderTable();
+            renderCurrentTable();
         });
 
         clearTableBtn.addEventListener('click', () => {
-            if (appMode === 'single') {
-                extractedMedications = [];
-            } else {
-                comparisonResults = [];
-            }
-            renderTable();
+            if (currentMode === 'single') singleMedications = [];
+            else compareMedications = [];
+            renderCurrentTable();
         });
 
-        // Export to Excel (.xlsx) using SheetJS
+        // Excel Export (SheetJS)
         exportBtn.addEventListener('click', () => {
-            const activeList = appMode === 'single' ? extractedMedications : comparisonResults;
-            if (activeList.length === 0) return;
+            const data = currentMode === 'single' ? singleMedications : compareMedications;
+            if (data.length === 0) return;
 
-            let worksheetData = [];
+            let wsData = [];
             let colWidths = [];
-            let sheetName = "รายการยา";
-            let fileNamePrefix = "รายการยา";
+            let sheetName = 'รายการยา';
+            let fileName = `รายการยา_${new Date().toISOString().slice(0, 10)}.xlsx`;
 
-            if (appMode === 'single') {
-                worksheetData = [
-                    ['ลำดับ', 'ชื่อยา', 'ความแรงยา', '#', 'จำนวนยา', 'วิธีใช้']
-                ];
-                extractedMedications.forEach((med, idx) => {
-                    worksheetData.push([
+            if (currentMode === 'single') {
+                // Exact 6 columns requested by user: ลำดับ | ชื่อยา | ความแรงยา | # | จำนวนยา | วิธีใช้
+                wsData.push(['ลำดับ', 'ชื่อยา', 'ความแรงยา', '#', 'จำนวนยา', 'วิธีใช้']);
+                data.forEach((row, idx) => {
+                    wsData.push([
                         idx + 1,
-                        med.drugName,
-                        med.strength,
-                        med.symbol || '#',
-                        med.quantity,
-                        med.usage
+                        row.name,
+                        row.strength,
+                        row.symbol || '#',
+                        row.quantity,
+                        row.usage
                     ]);
                 });
                 colWidths = [
                     { wch: 8 },
-                    { wch: 30 },
+                    { wch: 28 },
                     { wch: 16 },
-                    { wch: 5 },
-                    { wch: 16 },
+                    { wch: 6 },
+                    { wch: 15 },
                     { wch: 45 }
                 ];
-                sheetName = "รายการยา";
-                fileNamePrefix = "รายการยา";
             } else if (compareViewStyle === 'split') {
-                const mapSplitStatus = (st) => {
-                    if (st === 'เหมือนเดิม') return 'เหมือนกัน';
-                    if (st === 'ปรับเปลี่ยน') return 'แตกต่าง';
-                    if (st === 'หยุดยา') return 'มีเฉพาะแหล่ง 1';
-                    if (st === 'เพิ่มใหม่') return 'มีเฉพาะแหล่ง 2';
-                    return st;
-                };
-                worksheetData = [
-                    ['#', 'ชื่อยา', 'สถานะ', 'ความแรง 1', 'ความแรง 2', 'จำนวน 1', 'จำนวน 2', 'วิธีใช้ 1', 'วิธีใช้ 2', 'ข้อแตกต่าง']
-                ];
-                comparisonResults.forEach((item, idx) => {
-                    worksheetData.push([
+                sheetName = 'เปรียบเทียบรายการยา_แยกคอลัมน์';
+                fileName = `เปรียบเทียบรายการยา_${new Date().toISOString().slice(0, 10)}.xlsx`;
+                wsData.push(['#', 'ชื่อยา', 'สถานะ', 'ความแรง 1', 'ความแรง 2', 'จำนวน 1', 'จำนวน 2', 'วิธีใช้ 1', 'วิธีใช้ 2', 'ข้อแตกต่าง']);
+                data.forEach((row, idx) => {
+                    const isSame = row.status === 'เหมือนเดิม' || row.status === 'เหมือนกัน';
+                    const isRemoved = row.status === 'หยุดยา' || row.status === 'มีเฉพาะแหล่ง 1';
+                    const isAdded = row.status === 'เพิ่มใหม่' || row.status === 'มีเฉพาะแหล่ง 2';
+                    const displayStatus = isSame ? 'เหมือนกัน' : (isRemoved ? 'มีเฉพาะแหล่ง 1' : (isAdded ? 'มีเฉพาะแหล่ง 2' : 'แตกต่าง'));
+
+                    wsData.push([
                         idx + 1,
-                        item.drugName,
-                        mapSplitStatus(item.status),
-                        item.strength1,
-                        item.strength2,
-                        item.quantity1,
-                        item.quantity2,
-                        item.usage1,
-                        item.usage2,
-                        item.diffNote
+                        row.name,
+                        displayStatus,
+                        row.strength1,
+                        row.strength2,
+                        row.quantity1,
+                        row.quantity2,
+                        row.usage1,
+                        row.usage2,
+                        row.diffNote
                     ]);
                 });
                 colWidths = [
                     { wch: 6 },
-                    { wch: 28 },
+                    { wch: 26 },
                     { wch: 16 },
                     { wch: 14 },
                     { wch: 14 },
                     { wch: 12 },
                     { wch: 12 },
-                    { wch: 30 },
-                    { wch: 30 },
-                    { wch: 35 }
+                    { wch: 32 },
+                    { wch: 32 },
+                    { wch: 30 }
                 ];
-                sheetName = "ผลการเปรียบเทียบ";
-                fileNamePrefix = "ผลการเปรียบเทียบยา";
             } else {
-                worksheetData = [
-                    ['ลำดับ', 'ชื่อยา', 'ความแรงยา', '#', 'จำนวนยา', 'วิธีใช้', 'สถานะการเปรียบเทียบ', 'รายละเอียดการเปลี่ยนแปลง']
-                ];
-                comparisonResults.forEach((item, idx) => {
-                    worksheetData.push([
+                sheetName = 'เปรียบเทียบรายการยา';
+                fileName = `เปรียบเทียบรายการยา_${new Date().toISOString().slice(0, 10)}.xlsx`;
+                wsData.push(['ลำดับ', 'ชื่อยา', 'ความแรงยา', '#', 'จำนวนยา', 'วิธีใช้', 'สถานะการเปรียบเทียบ', 'รายละเอียดความเปลี่ยนแปลง']);
+                data.forEach((row, idx) => {
+                    wsData.push([
                         idx + 1,
-                        item.drugName,
-                        item.strength,
-                        item.symbol || '#',
-                        item.quantity,
-                        item.usage,
-                        item.status,
-                        item.diffNote
+                        row.name,
+                        row.strength,
+                        row.symbol || '#',
+                        row.quantity,
+                        row.usage,
+                        row.status,
+                        row.diffNote
                     ]);
                 });
                 colWidths = [
                     { wch: 8 },
                     { wch: 28 },
-                    { wch: 16 },
-                    { wch: 5 },
-                    { wch: 16 },
-                    { wch: 40 },
+                    { wch: 18 },
+                    { wch: 6 },
+                    { wch: 18 },
+                    { wch: 42 },
                     { wch: 18 },
                     { wch: 35 }
                 ];
-                sheetName = "เปรียบเทียบรายการยา";
-                fileNamePrefix = "เปรียบเทียบรายการยา";
             }
 
-            const ws = XLSX.utils.aoa_to_sheet(worksheetData);
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
             ws['!cols'] = colWidths;
 
-            const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, sheetName);
-
-            const timestamp = new Date().toISOString().slice(0, 10);
-            XLSX.writeFile(wb, `${fileNamePrefix}_${timestamp}.xlsx`);
+            XLSX.writeFile(wb, fileName);
             showToast('ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว!', 'success');
         });
     </script>
