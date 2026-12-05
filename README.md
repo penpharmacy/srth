@@ -1,20 +1,22 @@
-# แปลงและเปรียบเทียบข้อมูลยา (Drug list → Excel) — เวอร์ชันไม่ใช้ API
+เวอร์ชันเซิร์ฟเวอร์กลาง (ไม่ต้องล็อกอิน / ผู้ใช้ไม่ต้องมี API key)
 
-เว็บไฟล์เดียว (`index.html`) ทำงานในเบราว์เซอร์ทั้งหมด ไม่ต้องมี API key / เซิร์ฟเวอร์ / ล็อกอิน
+โครงสร้าง: index.html (GitHub Pages) → worker.js (Cloudflare Worker เก็บ API key) → Anthropic API
 
-## ติดตั้งบน GitHub Pages
-1. สร้าง repository แล้วอัปโหลด `index.html`
-2. Settings → Pages → Source: *Deploy from a branch* → `main` / `(root)` → Save
-3. เปิด `https://<ชื่อผู้ใช้>.github.io/<ชื่อ repo>/`
-
-## วิธีทำงาน
-- รูปภาพ: OCR ด้วย Tesseract.js (ไทย+อังกฤษ) ครั้งแรกโหลดตัวอ่านภาษา ~15 MB จาก CDN
-- PDF: ดึงข้อความโดยตรง ถ้าเป็น PDF สแกนจะ OCR
-- Excel/CSV/Word/ข้อความ: อ่านตรง ถ้ามีหัวตาราง (ชื่อยา, ความแรง, จำนวน, วิธีใช้) จะแมปคอลัมน์ให้ตามหัวตาราง
-- ข้อความอิสระ: แยกด้วยกฎ (regex) ตามรูปแบบ ชื่อยา → ความแรง → จำนวน → วิธีใช้
-- เปรียบเทียบ 2 แหล่ง: จับคู่ชื่อยาแบบคล้ายกัน (ไม่ใช้ AI) แล้วเทียบแต่ละช่อง
-
-## ข้อจำกัด
-- ไม่ใช่ AI: แยกช่องผิดได้ถ้ารูปแบบเอกสารไม่ปกติ และ OCR ภาษาไทยอ่านผิดได้ ต้องตรวจแก้ตารางทุกครั้ง
-- จับคู่ยาข้ามภาษา/ชื่อการค้า-ชื่อสามัญที่เขียนต่างกันมากไม่ได้ (ต้องแก้ชื่อให้ตรงกันก่อน)
-- ข้อมูลไม่ถูกส่งไปไหน ยกเว้นดาวน์โหลดไลบรารีและตัวอ่านภาษาจาก CDN
+ตั้งค่า (ทำครั้งเดียว)
+สมัคร Cloudflare (ฟรี) และติดตั้ง Node.js
+แก้ wrangler.toml บรรทัด ALLOWED_ORIGINS เป็น origin ของเว็บคุณ เช่น https://somchai.github.io
+ในโฟลเดอร์นี้รัน:
+npx wrangler login
+npx wrangler secret put ANTHROPIC_API_KEY     # วาง API key
+npx wrangler secret put ACCESS_CODE           # ตั้งรหัสเข้าใช้งาน (แนะนำ)
+npx wrangler deploy
+จะได้ URL เช่น https://drug-proxy.xxx.workers.dev นำไปใส่ในตัวแปร PROXY_URL บรรทัดต้นๆ ของสคริปต์ใน index.html
+อัปโหลด index.html ขึ้น GitHub → Settings → Pages → Deploy from a branch (main / root)
+แจกลิงก์และรหัสเข้าใช้งานให้ผู้ใช้
+ความปลอดภัย (สำคัญ)
+API key อยู่ใน Cloudflare secret เท่านั้น ห้ามใส่ในโค้ด/ขึ้น GitHub
+ถ้าไม่ตั้ง ACCESS_CODE ใครรู้ URL ของ Worker ก็ใช้ได้ (การเช็ค Origin กันได้เฉพาะบราวเซอร์ ไม่กันสคริปต์) ค่า API จะถูกใช้โดยคนอื่น จึงควรตั้งรหัสเสมอ และเปลี่ยนรหัสเมื่อหลุด
+ตั้ง Spend limit ใน Anthropic Console เพื่อกันค่าใช้จ่ายเกิน
+Worker ล็อกโมเดลและจำกัดจำนวนรูป/ขนาดข้อมูลไว้ฝั่งเซิร์ฟเวอร์ ผู้ใช้เปลี่ยนไม่ได้ ถ้าต้องการจำกัดความถี่ต่อผู้ใช้ ให้ตั้ง Rate limiting rule ใน Cloudflare Dashboard
+ข้อมูลยา/ผู้ป่วยที่ส่งจะผ่าน Cloudflare และ Anthropic ตรวจนโยบายข้อมูลขององค์กรก่อนใช้จริง
+ตรวจผลลัพธ์กับต้นฉบับทุกครั้ง
