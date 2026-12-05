@@ -1,0 +1,8 @@
+name = "drug-proxy"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# origin ของเว็บบน GitHub Pages (ไม่มี path และไม่มี / ท้าย) คั่นหลายค่าด้วย comma
+ALLOWED_ORIGINS = "https://YOUR-USERNAME.github.io"
+MODEL = "claude-sonnet-5-5"
