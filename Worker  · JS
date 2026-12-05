@@ -1,0 +1,66 @@
+// Cloudflare Worker: ตัวกลางส่งคำขอไป Anthropic API โดยเก็บ API key ไว้ฝั่งเซิร์ฟเวอร์
+// ตัวแปรที่ต้องตั้ง: ANTHROPIC_API_KEY (secret), ALLOWED_ORIGINS, MODEL (ใน wrangler.toml), ACCESS_CODE (secret, แนะนำ)
+const MAX_BODY = 14 * 1024 * 1024;   // 14 MB
+const MAX_IMAGES = 8;
+const MAX_TEXT = 150000;
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin') || '';
+    const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+    const originOk = allowed.length > 0 && allowed.includes(origin);
+    const cors = originOk ? {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, X-Access-Code',
+      'Access-Control-Max-Age': '86400',
+      'Vary': 'Origin'
+    } : {};
+    const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
+      status, headers: { 'Content-Type': 'application/json', ...cors }
+    });
+    const err = (status, message) => json({ error: { message } }, status);
+
+    if (req.method === 'OPTIONS') return new Response(null, { status: originOk ? 204 : 403, headers: cors });
+    if (!originOk) return err(403, 'Origin not allowed');
+    if (req.method !== 'POST') return err(405, 'Method not allowed');
+
+    if (env.ACCESS_CODE && req.headers.get('X-Access-Code') !== env.ACCESS_CODE)
+      return err(401, 'รหัสเข้าใช้งานไม่ถูกต้อง');
+    if (!env.ANTHROPIC_API_KEY) return err(500, 'Server is not configured');
+
+    const raw = await req.text();
+    if (raw.length > MAX_BODY) return err(413, 'ไฟล์/รูปใหญ่เกินไป');
+    let body;
+    try { body = JSON.parse(raw); } catch { return err(400, 'Invalid JSON'); }
+
+    // ตรวจรูปแบบคำขอ อนุญาตเฉพาะข้อความ + รูป JPEG/PNG
+    const m = body && body.messages;
+    if (!Array.isArray(m) || m.length !== 1 || m[0].role !== 'user' || !Array.isArray(m[0].content))
+      return err(400, 'Invalid messages');
+    let images = 0, chars = 0;
+    for (const c of m[0].content) {
+      if (c && c.type === 'text' && typeof c.text === 'string') chars += c.text.length;
+      else if (c && c.type === 'image' && c.source && c.source.type === 'base64' &&
+               ['image/jpeg', 'image/png'].includes(c.source.media_type) && typeof c.source.data === 'string') images++;
+      else return err(400, 'Unsupported content');
+    }
+    if (images > MAX_IMAGES || chars > MAX_TEXT) return err(413, 'Too much content');
+
+    const upstream = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': env.ANTHROPIC_API_KEY,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: env.MODEL || 'claude-sonnet-5-5',   // กำหนดฝั่งเซิร์ฟเวอร์เท่านั้น
+        max_tokens: 8192,
+        messages: [{ role: 'user', content: m[0].content }]
+      })
+    });
+    const text = await upstream.text();
+    return new Response(text, { status: upstream.status, headers: { 'Content-Type': 'application/json', ...cors } });
+  }
+};
